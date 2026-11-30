@@ -104,11 +104,12 @@ function isTransient(e: unknown): boolean {
 export async function put(
   key: string,
   data: Buffer,
-  opts: { contentType?: string } = {}
+  opts: { contentType?: string; asImage?: boolean } = {}
 ): Promise<PutResult> {
   const cld = configured();
   const safeKey = sanitizeKey(key);
-  const asImage = isImageType(opts.contentType) || resourceTypeForKey(safeKey) === 'image';
+  // asImage: PDF를 image 리소스로 올려 첫 페이지 썸네일을 만들 수 있게 한다 (관리자 화면 업로드와 같은 방식)
+  const asImage = opts.asImage || isImageType(opts.contentType) || resourceTypeForKey(safeKey) === 'image';
   const resourceType: 'image' | 'raw' = asImage ? 'image' : 'raw';
   const publicId = asImage ? safeKey.replace(/\.[^./]+$/, '') : safeKey;
 

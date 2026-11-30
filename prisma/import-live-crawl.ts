@@ -22,7 +22,7 @@ import { optimizeImage, IMAGE_MAX_WIDTH } from '../lib/image-optimize';
 
 const prisma = new PrismaClient();
 const BASE = 'http://namsanwon.or.kr';
-const TEAM_CODES = new Set(['bus1', 'eus1', 'dus1']); // 팀 게시판: isAdmin=true, teamfiles/ 경로
+const TEAM_CODES = new Set(['bus1', 'eus1', 'dus1', 'cus1', 'bus2', 'bus3', 'cus21']); // 팀 게시판: isAdmin=true, teamfiles/ 경로
 const CONCURRENCY = 4;
 
 type Crawled = {

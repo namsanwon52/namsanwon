@@ -15,6 +15,8 @@ import { JSDOM } from 'jsdom';
 const BASE = 'http://namsanwon.or.kr';
 const BOARDS: Record<string, string> = {
   nt1: '/05/commu01.php',
+  nt2: '/05/commu06.php', // 공지사항 > 예산
+  nt3: '/05/commu07.php', // 공지사항 > 결산
   com3: '/05/commu09.php',
   liv1: '/04/baby02.php',
   dus3: '/04/baby03.php',
@@ -22,6 +24,10 @@ const BOARDS: Record<string, string> = {
   eus1: '/02/eus01.php',
   dus1: '/02/dus01.php',
   cus11: '/02/cus01.php',
+  cus1: '/02/bus03.php', // 사업소개 > 행정지원팀 > 후원·금품현황
+  cus21: '/02/cus02.php', // 구 보육지원팀 > 보건 소식 → 신규 행정팀 > 보건 소식
+  bus2: '/02/bus05.php', // 사업소개 > 행정지원팀 > 위생·영양 소식
+  bus3: '/02/bus06.php', // 사업소개 > 행정지원팀 > 안전관리 소식
 };
 
 async function get(path: string): Promise<string> {

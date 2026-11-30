@@ -25,7 +25,7 @@ export const BOARD_META: Record<string, { label: string; adminOnly: boolean; log
   dus1:     { label: '교육부 소식',     adminOnly: true },
   dus2:     { label: '도서부 소식',     adminOnly: true },
   cus11:    { label: '영유아프로그램',  adminOnly: true },
-  cus21:    { label: '보건 소식',       adminOnly: true },
+  cus21:    { label: '보건 소식',       adminOnly: true, loginRequired: true }, // 아동 진료 내용 포함 — 구 사이트도 로그인 필요
 }
 
 export function getBoardMeta(category: string) {
