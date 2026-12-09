@@ -103,6 +103,7 @@ async function main() {
     }
   }
   console.log(`\n완료: 첨부 ${uploaded}개, 실패 ${failed}개`);
+  console.log('화면 반영: 관리자 대시보드에서 [캐시 비우기]를 누르세요 (공개 화면 캐시 만료 30일).');
   await prisma.$disconnect();
 }
 

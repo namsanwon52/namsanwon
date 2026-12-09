@@ -162,6 +162,7 @@ async function main() {
   await run(newId, false);
 
   console.log(`\n✨ 완료! 글 ${stats.posts}건, 첨부 ${stats.uploaded}개, 첨부 에러 ${stats.error}`);
+  console.log('화면 반영: 관리자 대시보드에서 [캐시 비우기]를 누르세요 (공개 화면 캐시 만료 30일).');
   await prisma.$disconnect();
 }
 

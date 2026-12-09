@@ -8,10 +8,15 @@ import { unstable_cache, revalidateTag } from 'next/cache'
  * 관리자 수정 API가 해당 태그를 즉시 무효화한다. (2026-11 크롤러로 DB 사용량 한도 초과 대응)
  *
  * 주의: 캐시된 함수 안에서는 쿠키·세션을 읽지 말 것. 권한 확인은 호출하는 쪽에서 한다.
- * DB를 직접 수정하는 이관 스크립트 실행 후에는 최대 REVALIDATE_SECONDS 동안 이전 데이터가 보일 수 있다.
+ *
+ * 시간 만료는 30일(안전망). 1시간으로 두었을 때는 만료될 때마다 재조회가 Neon DB를 깨워
+ * 방문이 조금만 있어도 DB가 하루 대부분 깨어 있었다(2026-12, belife와 같은 조치).
+ * 내용이 바뀌면 수정 API가 태그를 즉시 비우므로 화면은 바로 갱신된다.
+ * DB를 직접 고치는 이관 스크립트를 돌린 뒤에는 관리자 대시보드의 "캐시 비우기"를 누른다.
  */
 export const CACHE_TAGS = {
-  posts: 'posts', // 게시글·첨부·댓글
+  posts: 'posts', // 게시글 목록·이전/다음 글·홈 최신글 (글·댓글이 바뀌면 비움)
+  postDetails: 'post-details', // 모든 글 상세 (캐시 비우기에서만 비움. 평소엔 postTag(id)로 한 건씩)
   slider: 'slider',
   contentBlocks: 'content-blocks',
   history: 'history',
@@ -21,7 +26,10 @@ export const CACHE_TAGS = {
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS]
 
-const REVALIDATE_SECONDS = 60 * 60
+/** 글 한 건의 상세 캐시 태그. 글 하나를 고치면 그 글만 비운다(전체를 비우면 3만여 건을 다시 읽는다). */
+export const postTag = (id: number) => `post:${id}`
+
+export const REVALIDATE_SECONDS = 30 * 24 * 60 * 60
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/
 
@@ -52,7 +60,27 @@ export function cachedQuery<A extends unknown[], R>(
   return async (...args: A) => reviveDates(await cached(...args))
 }
 
+/** 글 상세 한 건 캐시. 태그가 글마다 달라서 호출할 때 만든다. */
+export function cachedPostDetail<R>(id: number, fn: () => Promise<R>): Promise<R> {
+  const cached = unstable_cache(fn, ['post-detail', String(id)], {
+    tags: [postTag(id), CACHE_TAGS.postDetails],
+    revalidate: REVALIDATE_SECONDS,
+  })
+  return cached().then(reviveDates)
+}
+
 /** 데이터 변경 후 호출. 다음 요청부터 바로 새 데이터를 읽는다. */
 export function invalidateCache(...tags: CacheTag[]) {
   for (const tag of tags) revalidateTag(tag, { expire: 0 })
+}
+
+/** 글 한 건을 고치거나 지운 뒤: 그 글 상세 + 목록류만 비운다. */
+export function invalidatePost(id: number) {
+  revalidateTag(postTag(id), { expire: 0 })
+  invalidateCache(CACHE_TAGS.posts)
+}
+
+/** 관리자 "캐시 비우기": 모든 공개 화면 캐시를 비운다. */
+export function invalidateAllCaches() {
+  invalidateCache(...(Object.values(CACHE_TAGS) as CacheTag[]))
 }

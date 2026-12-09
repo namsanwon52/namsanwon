@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { BOARD_META } from '@/lib/board'
+import ClearCacheButton from './ClearCacheButton'
 
 export default async function AdminDashboard() {
   const counts = await Promise.all(
@@ -18,7 +19,10 @@ export default async function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-[#1b1c1c]">대시보드</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-[#1b1c1c]">대시보드</h1>
+        <ClearCacheButton />
+      </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {counts.map((c) => (
           <Link

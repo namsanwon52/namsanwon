@@ -273,9 +273,12 @@ npm run db:deploy
 - 과거 일부 변경(`PageContent`)은 `prisma db push`로 반영되어 마이그레이션 기록에 없습니다. 마이그레이션 이력 리셋(`migrate reset`)은 **절대 실행하지 마세요**(데이터 전체 삭제).
 
 ### 조회 캐시 (`lib/cache.ts`)
-- 공개 화면의 DB 조회 결과는 Vercel Data Cache에 최대 1시간 저장되고, 관리자·회원이 API로 데이터를 바꾸면 해당 태그(`posts`, `slider`, `content-blocks`, `history`, `facility`, `donation`)가 즉시 무효화됩니다.
-- 공개 레이아웃이 회원 쿠키를 읽어 페이지 단위 캐시(`export const revalidate`)는 동작하지 않으므로, 새 조회를 추가할 때는 `cachedQuery()`로 감싸고, 데이터를 바꾸는 API에는 `invalidateCache()`를 넣으세요.
-- 게시판 목록의 조회수는 최대 1시간 늦게 반영될 수 있습니다(조회수 자체는 사람 방문마다 바로 저장).
+- 공개 화면의 DB 조회 결과는 Vercel Data Cache에 **최대 30일** 저장됩니다. 관리자·회원이 API로 데이터를 바꾸면 해당 태그(`posts`, `slider`, `content-blocks`, `history`, `facility`, `donation`)가 즉시 무효화되어 화면은 바로 갱신됩니다.
+  - 1시간으로 두었을 때는 만료 때마다 재조회가 Neon DB를 깨워 DB가 하루 대부분 깨어 있었습니다(무료 플랜 월 100 CU-시간 초과 위험). 그래서 시간 만료는 안전망으로만 길게 둡니다.
+- 게시글 상세는 글마다 따로 캐시합니다(태그 `post:<id>`). 글을 고치거나 지우면 그 글과 목록류(`posts`)만 비우고, 다른 글의 상세 캐시는 남습니다.
+- 공개 레이아웃이 회원 쿠키를 읽어 페이지 단위 캐시(`export const revalidate`)는 동작하지 않으므로, 새 조회를 추가할 때는 `cachedQuery()`로 감싸고, 데이터를 바꾸는 API에는 `invalidateCache()`(글 한 건이면 `invalidatePost(id)`)를 넣으세요.
+- **DB를 직접 고친 뒤**(데이터 이관 스크립트 등)에는 관리자 **대시보드 → [캐시 비우기]** 를 누르세요. 모든 공개 화면 캐시를 비웁니다. 평소에는 누를 필요가 없습니다.
+- 조회수: 서버 메모리에 모았다가 30분마다(또는 300회마다) 한 번에 DB에 반영합니다(`lib/view-counter.ts`). 화면에 보이는 조회수는 캐시 시점 값이라, 목록은 다른 글이 등록·수정될 때, 상세는 그 글이 수정되거나 캐시를 비울 때 갱신됩니다.
 
 ### 게시글 번호(id)
 - 구 사이트 글은 구 사이트 글번호(idx)를 그대로 id로 씁니다.
@@ -357,7 +360,7 @@ npx tsx prisma/import-live-crawl.ts C:/temp/crawl.json --apply
 | 업로드 실패 "로그인이 만료" | 관리자 세션 만료 | 관리자 다시 로그인 |
 | Vercel 빌드 실패 | 타입 오류, 환경변수 누락 | Build Logs 확인, 로컬 `npm run type-check` / `npm run build` |
 | 운영 전 페이지 500, 로그에 `Can't reach database server` | DB 서비스 월 사용량 한도 초과로 접속 차단 (2026-11 Prisma Postgres) | DB 콘솔의 Usage 확인. 플랜 업그레이드 또는 다른 DB로 이전 (9장 참고) |
-| 스크립트로 DB를 고쳤는데 화면에 반영 안 됨 | 공개 화면 조회 캐시(최대 1시간) | 1시간 기다리거나 Vercel 프로젝트 설정의 Data Cache 비우기(Purge). 관리자 화면에서 고친 내용은 즉시 반영됨 (`lib/cache.ts`) |
+| 스크립트로 DB를 고쳤는데 화면에 반영 안 됨 | 공개 화면 조회 캐시(최대 30일) | 관리자 대시보드 → [캐시 비우기]. 관리자 화면에서 고친 내용은 즉시 반영됨 (`lib/cache.ts`) |
 
 ---
 

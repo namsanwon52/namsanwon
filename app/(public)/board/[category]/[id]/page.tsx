@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { isBotUserAgent } from '@/lib/bot'
 import { countView } from '@/lib/view-counter'
-import { cachedQuery, CACHE_TAGS } from '@/lib/cache'
+import { cachedQuery, cachedPostDetail, CACHE_TAGS } from '@/lib/cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { getBoardMeta, findBoardContext } from '@/lib/board'
@@ -22,10 +22,11 @@ import SecretPost from '@/components/board/SecretPost'
 
 type Props = { params: Promise<{ category: string; id: string }> }
 
-// 게시글은 Data Cache에 저장하고(목록에 표시되는 조회수는 최대 1시간 늦게 반영될 수 있음),
+// 게시글 상세는 글마다 따로 캐시한다(태그 post:<id>). 다른 글이 등록·수정돼도 이 캐시는 남고,
+// 이 글을 고치거나 지울 때만 비운다. 화면의 조회수는 이 캐시 시점 값이다.
 // generateMetadata와 페이지 본문이 같은 요청 안에서 캐시를 한 번만 읽도록 React cache로 감싼다.
-const getPost = cache(
-  cachedQuery('post', [CACHE_TAGS.posts], (id: number) =>
+const getPost = cache((id: number) =>
+  cachedPostDetail(id, () =>
     prisma.post.findUnique({
       where: { id },
       include: { files: true },
