@@ -6,7 +6,7 @@ type FileRow = { id: number; url: string; filename: string }
 export default function PdfPreviews({ files }: { files: FileRow[] }) {
   const previews = files
     .filter(isPdfFile)
-    .map((f) => ({ f, thumb: pdfThumbUrl(f.url, 960) }))
+    .map((f) => ({ f, thumb: pdfThumbUrl(f.url, 1280) }))
     .filter((x): x is { f: FileRow; thumb: string } => !!x.thumb)
   if (previews.length === 0) return null
   return (

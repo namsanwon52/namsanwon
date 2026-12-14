@@ -154,7 +154,7 @@ export default async function BoardPage({ params, searchParams }: Props) {
           <div className="pageBannerSub">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={cldImage(subBanner.imageUrl, 1600)}
+              src={cldImage(subBanner.imageUrl, 1280)}
               srcSet={responsiveSrcSet(subBanner.imageUrl)}
               sizes="(max-width: 1280px) 100vw, 1280px"
               alt={subBanner.imageAlt}

@@ -43,7 +43,7 @@ export default async function PageBlocks({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={block.id}
-            src={cldImage(block.imageUrl, 1600)}
+            src={cldImage(block.imageUrl, 1280)}
             srcSet={responsiveSrcSet(block.imageUrl)}
             sizes="(max-width: 1280px) 100vw, 1280px"
             alt={block.imageAlt}
