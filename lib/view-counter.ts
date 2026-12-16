@@ -17,7 +17,9 @@ import { after } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 
-export const FLUSH_INTERVAL_MS = 30 * 60 * 1000
+// 반영할 때마다 Neon DB가 깨어 최소 5분 켜져 있으므로 간격을 길게 둔다(30분 → 3시간, 2026-12).
+// 대신 서버 인스턴스가 내려가면 그때까지 모인 조회수는 반영되지 않을 수 있다.
+export const FLUSH_INTERVAL_MS = 3 * 60 * 60 * 1000
 export const FLUSH_MAX_PENDING = 300
 
 type State = { pending: Map<number, number>; total: number; lastFlush: number; flushing: boolean }

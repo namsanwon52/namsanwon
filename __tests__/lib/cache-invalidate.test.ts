@@ -35,3 +35,14 @@ describe('cachedPostDetail', () => {
     expect((row as { createdAt: unknown }).createdAt).toBeInstanceOf(Date)
   })
 })
+
+describe('이웃 글 캐시', () => {
+  it('invalidatePost에 이웃 id를 넘기면 그 글들만 추가로 비운다 (null은 무시)', () => {
+    revalidateTag.mockReset()
+    invalidatePost(10, 9, null)
+    const tags = revalidateTag.mock.calls.map((c) => c[0])
+    expect(tags).toEqual(expect.arrayContaining(['post:10', 'post:9', CACHE_TAGS.posts]))
+    expect(tags).not.toContain('post:null')
+    expect(tags).not.toContain(CACHE_TAGS.postDetails)
+  })
+})

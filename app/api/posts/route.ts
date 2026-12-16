@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { invalidateCache, CACHE_TAGS } from '@/lib/cache'
+import { invalidatePost } from '@/lib/cache'
+import { adjacentIds } from '@/lib/adjacent-posts'
 import { hashPassword } from '@/lib/hash'
 import { getBoardMeta } from '@/lib/board'
 import { toFileRows } from '@/lib/post-files'
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
     },
   })
 
-  invalidateCache(CACHE_TAGS.posts)
+  // 새 글의 바로 앞 글은 "다음 글" 링크가 생기므로 그 글 캐시도 비운다
+  invalidatePost(post.id, ...(await adjacentIds(post)))
   return NextResponse.json(post, { status: 201 })
 }

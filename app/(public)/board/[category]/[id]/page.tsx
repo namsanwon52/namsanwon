@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { isBotUserAgent } from '@/lib/bot'
 import { countView } from '@/lib/view-counter'
-import { cachedQuery, cachedPostDetail, CACHE_TAGS } from '@/lib/cache'
+import { cachedPerPost, cachedPostDetail } from '@/lib/cache'
+import { findAdjacentPosts } from '@/lib/adjacent-posts'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { getBoardMeta, findBoardContext } from '@/lib/board'
@@ -34,26 +35,14 @@ const getPost = cache((id: number) =>
   )
 )
 
-// 이전·다음 글. createdAt은 캐시 키에 들어가도록 ISO 문자열로 받는다.
-const getAdjacentPosts = cachedQuery(
-  'post-adjacent',
-  [CACHE_TAGS.posts],
-  (code: string, id: number, createdAtIso: string) => {
-    const createdAt = new Date(createdAtIso)
-    return Promise.all([
-      prisma.post.findFirst({
-        where: { code, createdAt: { lt: createdAt }, id: { not: id } },
-        orderBy: { createdAt: 'desc' },
-        select: { id: true, title: true },
-      }),
-      prisma.post.findFirst({
-        where: { code, createdAt: { gt: createdAt }, id: { not: id } },
-        orderBy: { createdAt: 'asc' },
-        select: { id: true, title: true },
-      }),
-    ])
-  }
-)
+// 이전·다음 글. 글마다 따로 캐시한다(태그 post:<id>). 예전에는 전체 공용 태그라 새 글 1건에
+// 3만여 건의 이전/다음 캐시가 모두 비워져 크롤러·방문자가 열 때마다 DB를 다시 깨웠다.
+// 글을 등록·수정·삭제하면 API가 바로 옆 글의 캐시만 비운다(lib/adjacent-posts.ts).
+function getAdjacentPosts(code: string, id: number, createdAt: Date) {
+  return cachedPerPost('post-adjacent', id, [code, createdAt.toISOString()], () =>
+    findAdjacentPosts({ id, code, createdAt })
+  )
+}
 
 export async function generateMetadata({ params }: Props) {
   const { id: idStr } = await params
@@ -77,7 +66,7 @@ export default async function PostDetailPage({ params }: Props) {
     countView(id) // 메모리에 모았다가 몰아서 반영 (lib/view-counter.ts)
   }
 
-  const [prevPost, nextPost] = await getAdjacentPosts(category, id, post.createdAt.toISOString())
+  const [prevPost, nextPost] = await getAdjacentPosts(category, id, post.createdAt)
 
   const session = await getServerSession(authOptions)
   const ctx = findBoardContext(category)

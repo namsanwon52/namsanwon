@@ -60,13 +60,21 @@ export function cachedQuery<A extends unknown[], R>(
   return async (...args: A) => reviveDates(await cached(...args))
 }
 
-/** 글 상세 한 건 캐시. 태그가 글마다 달라서 호출할 때 만든다. */
-export function cachedPostDetail<R>(id: number, fn: () => Promise<R>): Promise<R> {
-  const cached = unstable_cache(fn, ['post-detail', String(id)], {
+/**
+ * 글 한 건에 딸린 조회 캐시(상세·이전/다음 글). 태그가 글마다 달라서 호출할 때 만든다.
+ * 그 글(또는 이웃 글)을 고치거나 지울 때 postTag(id)로 그 글 것만 비운다.
+ */
+export function cachedPerPost<R>(name: string, id: number, keyParts: string[], fn: () => Promise<R>): Promise<R> {
+  const cached = unstable_cache(fn, [name, String(id), ...keyParts], {
     tags: [postTag(id), CACHE_TAGS.postDetails],
     revalidate: REVALIDATE_SECONDS,
   })
   return cached().then(reviveDates)
+}
+
+/** 글 상세 한 건 캐시. */
+export function cachedPostDetail<R>(id: number, fn: () => Promise<R>): Promise<R> {
+  return cachedPerPost('post-detail', id, [], fn)
 }
 
 /** 데이터 변경 후 호출. 다음 요청부터 바로 새 데이터를 읽는다. */
@@ -74,9 +82,9 @@ export function invalidateCache(...tags: CacheTag[]) {
   for (const tag of tags) revalidateTag(tag, { expire: 0 })
 }
 
-/** 글 한 건을 고치거나 지운 뒤: 그 글 상세 + 목록류만 비운다. */
-export function invalidatePost(id: number) {
-  revalidateTag(postTag(id), { expire: 0 })
+/** 글 한 건을 고치거나 지운 뒤: 그 글(과 넘겨준 이웃 글)의 상세·이전/다음 캐시 + 목록류만 비운다. */
+export function invalidatePost(id: number, ...neighborIds: (number | null | undefined)[]) {
+  for (const n of [id, ...neighborIds]) if (n) revalidateTag(postTag(n), { expire: 0 })
   invalidateCache(CACHE_TAGS.posts)
 }
 

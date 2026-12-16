@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { invalidatePost } from '@/lib/cache'
+import { adjacentIds } from '@/lib/adjacent-posts'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { toFileRows } from '@/lib/post-files'
@@ -66,7 +67,8 @@ export async function PATCH(
     },
   })
 
-  invalidatePost(id)
+  // 제목이 바뀌면 이웃 글 화면의 이전/다음 제목도 바뀐다
+  invalidatePost(id, ...(await adjacentIds(post)))
   return NextResponse.json(post)
 }
 
@@ -81,11 +83,13 @@ export async function DELETE(
   const session = await getServerSession(authOptions)
   const post = await prisma.post.findUnique({ where: { id } })
   if (!post) return NextResponse.json({ error: '없는 게시글' }, { status: 404 })
+  // 지운 글을 가리키던 이웃 글의 이전/다음 링크를 고치려면 삭제 전에 이웃을 찾아 둔다
+  const neighbors = await adjacentIds(post)
 
   // 관리자 세션이 있으면 바로 삭제
   if (session) {
     await prisma.post.delete({ where: { id } })
-    invalidatePost(id)
+    invalidatePost(id, ...neighbors)
     return NextResponse.json({ ok: true })
   }
 
@@ -102,7 +106,7 @@ export async function DELETE(
     const valid = await verifyPassword(body.password, post.password)
     if (!valid) return NextResponse.json({ error: '비밀번호 불일치' }, { status: 403 })
     await prisma.post.delete({ where: { id } })
-    invalidatePost(id)
+    invalidatePost(id, ...neighbors)
     return NextResponse.json({ ok: true })
   }
 
