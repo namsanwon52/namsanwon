@@ -1,4 +1,4 @@
-import { isBlockedUserAgent, isValidBoardPath, RateLimiter, MAX_LIST_PAGE } from '@/lib/botGuard'
+import { isBlockedCountry, isBlockedUserAgent, isValidBoardPath, RateLimiter, MAX_LIST_PAGE } from '@/lib/botGuard'
 
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
 
@@ -10,7 +10,6 @@ describe('isBlockedUserAgent', () => {
       'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)',
       'Mozilla/5.0 (compatible; Daum/4.1; +http://cs.daum.net/faq/15/4118.html?faqId=28966)',
       'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
-      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
       'Mozilla/5.0 (iPhone) KAKAOTALK 10.0',
     ]) expect(isBlockedUserAgent(ua)).toBe(false)
   })
@@ -23,7 +22,17 @@ describe('isBlockedUserAgent', () => {
       'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
       'python-requests/2.31.0',
       'curl/8.4.0',
+      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
     ]) expect(isBlockedUserAgent(ua)).toBe(true)
+  })
+})
+
+describe('isBlockedCountry', () => {
+  const h = (c?: string) => new Headers(c ? { 'x-vercel-ip-country': c } : {})
+  it('중국 접속만 차단, 한국·미국(검색엔진)·헤더 없음(로컬)은 통과', () => {
+    expect(isBlockedCountry(h('CN'))).toBe(true)
+    expect(isBlockedCountry(h('cn'))).toBe(true)
+    for (const c of ['KR', 'US', 'JP', undefined]) expect(isBlockedCountry(h(c))).toBe(false)
   })
 })
 

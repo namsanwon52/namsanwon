@@ -7,8 +7,9 @@ import { BOARD_META } from './board'
 
 /**
  * 막을 User-Agent. 사이트에 도움이 안 되면서 수천 페이지를 훑는 SEO·AI 수집기와 스크립트 도구.
- * 검색 노출에 필요한 Googlebot·Yeti(네이버)·Daumoa(다음)·Bingbot과
- * 링크 미리보기(카카오톡·페이스북 등)는 막지 않는다.
+ * 검색 노출에 필요한 Googlebot·Yeti(네이버)·Daumoa(다음)·Bingbot과 카카오톡 링크 미리보기는 막지 않는다.
+ * 페이스북 수집기(facebookexternalhit)는 링크 미리보기용이지만 하루 1,200회 넘게 글을 훑어
+ * DB를 깨워서 막는다(2026-12). 그래서 페이스북·인스타그램에 링크를 올리면 미리보기가 나오지 않는다.
  */
 const BLOCKED_UA_NAMES = [
   // SEO 분석 크롤러
@@ -18,6 +19,8 @@ const BLOCKED_UA_NAMES = [
   // AI 학습·수집
   'GPTBot', 'ClaudeBot', 'anthropic-ai', 'CCBot', 'Amazonbot', 'meta-externalagent', 'meta-webindexer',
   'PerplexityBot', 'ImagesiftBot', 'Diffbot', 'omgili', 'cohere-ai', 'Timpibot',
+  // 페이스북 수집기
+  'facebookexternalhit', 'facebookcatalog',
   // 스크립트 도구
   'python-requests', 'python-urllib', 'aiohttp', 'Go-http-client', 'Scrapy', 'libwww-perl',
   'Java/', 'okhttp', 'node-fetch', 'undici', 'zgrab', 'masscan', 'Nuclei', 'sqlmap', 'curl/', 'Wget',
@@ -39,6 +42,17 @@ export const ROBOTS_BLOCKED_AGENTS = [
 export function isBlockedUserAgent(ua: string | null | undefined): boolean {
   if (!ua || ua.trim().length < 8) return true
   return BLOCKED_UA.test(ua)
+}
+
+/**
+ * 막을 접속 국가(ISO 2글자). Vercel이 요청마다 x-vercel-ip-country 헤더로 알려 준다.
+ * 중국(China Telecom 등)에서 브라우저인 척하는 수집 접속이 하루 1,300회 넘게 들어와 막는다(2026-12).
+ */
+export const BLOCKED_COUNTRIES = new Set(['CN'])
+
+export function isBlockedCountry(headers: Headers): boolean {
+  const country = headers.get('x-vercel-ip-country')?.toUpperCase()
+  return !!country && BLOCKED_COUNTRIES.has(country)
 }
 
 export function isKnownBoardCategory(code: string): boolean {

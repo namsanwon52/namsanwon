@@ -1,6 +1,6 @@
 import { withAuth, type NextRequestWithAuth } from 'next-auth/middleware'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
-import { MAX_LIST_PAGE, RateLimiter, clientIp, isBlockedUserAgent, isValidBoardPath } from '@/lib/botGuard'
+import { MAX_LIST_PAGE, RateLimiter, clientIp, isBlockedCountry, isBlockedUserAgent, isValidBoardPath } from '@/lib/botGuard'
 
 // 1) 봇 거르기: DB를 깨울 수 있는 요청을 페이지에 닿기 전에 막는다. 헤더·주소만 보고 판단하며
 //    DB 연결은 열지 않는다. 규칙은 lib/botGuard.ts.
@@ -22,7 +22,7 @@ function notFound() {
 export function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname, searchParams } = request.nextUrl
 
-  if (isBlockedUserAgent(request.headers.get('user-agent'))) {
+  if (isBlockedUserAgent(request.headers.get('user-agent')) || isBlockedCountry(request.headers)) {
     return new NextResponse('Forbidden', { status: 403 })
   }
 
