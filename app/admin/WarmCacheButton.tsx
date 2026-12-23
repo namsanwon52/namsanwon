@@ -7,6 +7,7 @@ type Progress = { checked: number; added: number; failed: number }
 export default function WarmCacheButton({ total }: { total: number }) {
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'stopped' | 'error'>('idle')
   const [progress, setProgress] = useState<Progress>({ checked: 0, added: 0, failed: 0 })
+  const [reason, setReason] = useState('')
   const stop = useRef(false)
 
   async function run() {
@@ -23,7 +24,8 @@ export default function WarmCacheButton({ total }: { total: number }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ afterId }),
         })
-        if (!res.ok) throw new Error(String(res.status))
+        if (res.status === 401) throw new Error('로그인이 풀렸습니다. 다시 로그인한 뒤 눌러 주세요')
+        if (!res.ok) throw new Error(`서버 오류 ${res.status}`)
         const r = await res.json()
         p.checked += r.count
         p.added += r.added
@@ -32,12 +34,13 @@ export default function WarmCacheButton({ total }: { total: number }) {
         if (r.done) return setState('done')
         afterId = r.lastId
       }
-    } catch {
+    } catch (e) {
+      setReason(e instanceof Error ? e.message : String(e))
       setState('error')
     }
   }
 
-  const label = { idle: '', busy: '진행 중', done: '완료', stopped: '중지됨', error: '오류로 중단됨 (다시 누르면 이미 넣은 글은 건너뜁니다)' }[state]
+  const label = { idle: '', busy: '진행 중', done: '완료', stopped: '중지됨', error: `중단됨: ${reason}` }[state]
   const n = (v: number) => v.toLocaleString('ko-KR')
 
   return (

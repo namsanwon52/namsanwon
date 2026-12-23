@@ -80,6 +80,11 @@ export function isValidBoardPath(parts: string[]): boolean {
   return false
 }
 
+/** 로그인이 필요한 관리자 화면인지. 대시보드 첫 화면(/admin)도 포함하고 로그인 화면만 뺀다. */
+export function isProtectedAdminPath(parts: string[]): boolean {
+  return parts[0] === 'admin' && parts[1] !== 'login'
+}
+
 /** 요청 IP. Vercel은 x-real-ip / x-forwarded-for를 채운다. */
 export function clientIp(headers: Headers): string {
   return headers.get('x-real-ip') ?? headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'

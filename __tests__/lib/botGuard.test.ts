@@ -1,4 +1,4 @@
-import { isBlockedCountry, isBlockedUserAgent, isValidBoardPath, RateLimiter, MAX_LIST_PAGE } from '@/lib/botGuard'
+import { isBlockedCountry, isBlockedUserAgent, isProtectedAdminPath, isValidBoardPath, RateLimiter, MAX_LIST_PAGE } from '@/lib/botGuard'
 
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
 
@@ -47,6 +47,14 @@ describe('isValidBoardPath', () => {
       expect(ok(p)).toBe(false)
   })
   it('페이지 상한', () => expect(MAX_LIST_PAGE).toBeGreaterThan(1500))
+})
+
+describe('isProtectedAdminPath', () => {
+  const need = (p: string) => isProtectedAdminPath(p.split('/').filter(Boolean))
+  it('대시보드 첫 화면을 포함한 모든 관리자 화면은 로그인 필요, 로그인 화면만 예외', () => {
+    for (const p of ['/admin', '/admin/', '/admin/posts', '/admin/users/3', '/admin/login-x']) expect(need(p)).toBe(true)
+    for (const p of ['/admin/login', '/', '/board/nt1', '/api/admin/cache']) expect(need(p)).toBe(false)
+  })
 })
 
 describe('RateLimiter', () => {
