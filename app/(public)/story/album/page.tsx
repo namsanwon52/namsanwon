@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import PageBanner from '@/components/namsanwon/PageBanner'
 import { prisma } from '@/lib/prisma'
-import { cachedQuery, CACHE_TAGS } from '@/lib/cache'
+import { cachedQuery, boardTag, CACHE_TAGS } from '@/lib/cache'
 import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata: Metadata = { title: '아동 사진첩' }
-const getAlbum = cachedQuery('story-album', [CACHE_TAGS.posts], () =>
+const getAlbum = cachedQuery('story-album', [boardTag('com3'), CACHE_TAGS.posts], () =>
   prisma.post.findMany({
     where: { code: 'com3' },
     orderBy: { createdAt: 'desc' },

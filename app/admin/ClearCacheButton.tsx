@@ -6,7 +6,7 @@ export default function ClearCacheButton() {
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
 
   async function handleClick() {
-    if (!confirm('공개 화면의 캐시를 모두 비웁니다.\n관리자 화면에서 고친 내용은 이미 바로 반영되므로, DB를 직접 고친 경우에만 필요합니다.\n계속할까요?')) return
+    if (!confirm('공개 화면의 캐시를 모두 비웁니다.\n관리자 화면에서 고친 내용은 이미 바로 반영되므로, DB를 직접 고친 경우에만 필요합니다.\n비운 뒤에는 "옛 글 미리 캐시"를 다시 눌러야 DB 사용량이 늘지 않습니다.\n계속할까요?')) return
     setState('busy')
     try {
       const res = await fetch('/api/admin/cache', { method: 'POST' })

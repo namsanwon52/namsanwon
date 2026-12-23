@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
-import { cachedQuery, CACHE_TAGS } from '@/lib/cache'
+import { cachedBoardQuery } from '@/lib/cache'
 
 type Props = { category: string; page: number }
 
@@ -10,7 +10,7 @@ function formatDate(d: Date) {
 
 const LIMIT = 10
 
-const getPostList = cachedQuery('post-list', [CACHE_TAGS.posts], (category: string, page: number) =>
+const getPostList = cachedBoardQuery('post-list', [], (category: string, page: number) =>
   Promise.all([
     prisma.post.findMany({
       where: { code: category },

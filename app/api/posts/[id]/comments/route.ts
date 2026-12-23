@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { invalidateCache, CACHE_TAGS } from '@/lib/cache'
+import { invalidateCache, boardTag } from '@/lib/cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { hashPassword, verifyPassword } from '@/lib/hash'
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { author, password, content } = await req.json()
   if (!content?.trim()) return NextResponse.json({ error: '내용을 입력하세요.' }, { status: 400 })
 
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } })
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { code: true } })
   if (!post) return NextResponse.json({ error: '없는 게시글' }, { status: 404 })
 
   const session = await getServerSession(authOptions)
@@ -73,6 +73,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     },
     select: { id: true, author: true, content: true, isAdmin: true, createdAt: true },
   })
-  invalidateCache(CACHE_TAGS.posts)
+  invalidateCache(boardTag(post.code)) // 목록의 답변 표시
   return NextResponse.json({ ...comment, hasPassword: !session }, { status: 201 })
 }

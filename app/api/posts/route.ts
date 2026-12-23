@@ -77,6 +77,6 @@ export async function POST(req: NextRequest) {
   })
 
   // 새 글의 바로 앞 글은 "다음 글" 링크가 생기므로 그 글 캐시도 비운다
-  invalidatePost(post.id, ...(await adjacentIds(post)))
+  invalidatePost(post.id, post.code, await adjacentIds(post))
   return NextResponse.json(post, { status: 201 })
 }

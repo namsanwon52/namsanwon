@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { cachedQuery, CACHE_TAGS } from '@/lib/cache'
+import { cachedQuery, boardTag, CACHE_TAGS } from '@/lib/cache'
 import HeroSlider from '@/components/namsanwon/HeroSlider'
 import QuickAction from '@/components/namsanwon/QuickAction'
 import BoardPanel from '@/components/namsanwon/BoardPanel'
@@ -7,7 +7,10 @@ import GalleryPanel from '@/components/namsanwon/GalleryPanel'
 
 const listSelect = { id: true, title: true, createdAt: true } as const
 
-const getHomeData = cachedQuery('home', [CACHE_TAGS.posts, CACHE_TAGS.slider], () =>
+// 아래에서 읽는 게시판의 글이 바뀔 때만 비워진다. 게시판을 추가하면 태그도 추가할 것.
+const HOME_TAGS = [...['nt1', 'nt2', 'com1', 'com3'].map(boardTag), CACHE_TAGS.posts, CACHE_TAGS.slider]
+
+const getHomeData = cachedQuery('home', HOME_TAGS, () =>
   Promise.all([
     prisma.post.findMany({ where: { code: 'nt1' }, orderBy: { createdAt: 'desc' }, take: 5, select: listSelect }),
     prisma.post.findMany({ where: { code: 'nt2' }, orderBy: { createdAt: 'desc' }, take: 5, select: listSelect }),

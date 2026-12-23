@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import PageBanner from '@/components/namsanwon/PageBanner'
 import { prisma } from '@/lib/prisma'
-import { cachedQuery, CACHE_TAGS } from '@/lib/cache'
+import { cachedQuery, boardTag, CACHE_TAGS } from '@/lib/cache'
 import Link from 'next/link'
 
 export const metadata: Metadata = { title: '아동 소식' }
-const getNews = cachedQuery('story-news', [CACHE_TAGS.posts], () =>
+const getNews = cachedQuery('story-news', [boardTag('liv1'), CACHE_TAGS.posts], () =>
   prisma.post.findMany({
     where: { code: 'liv1' },
     orderBy: { createdAt: 'desc' },

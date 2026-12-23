@@ -5,12 +5,12 @@ import { BOARD_META, getBoardMeta, findBoardContext } from '@/lib/board'
 import PageBanner from '@/components/namsanwon/PageBanner'
 import PageTitle from '@/components/namsanwon/PageTitle'
 import { prisma } from '@/lib/prisma'
-import { cachedQuery, CACHE_TAGS } from '@/lib/cache'
+import { cachedQuery, boardTag, CACHE_TAGS } from '@/lib/cache'
 import BoardLocalNav from '@/components/namsanwon/BoardLocalNav'
 
 
 export const metadata: Metadata = { title: '남산원 역사사진' }
-const getPhotos = cachedQuery('about-photos', [CACHE_TAGS.posts], () =>
+const getPhotos = cachedQuery('about-photos', [boardTag('com6'), CACHE_TAGS.posts], () =>
   prisma.post.findMany({
     where: { code: 'com6' },
     orderBy: { createdAt: 'desc' },

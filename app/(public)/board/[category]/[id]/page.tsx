@@ -2,11 +2,9 @@ import { cache } from 'react'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
-import { prisma } from '@/lib/prisma'
 import { isBotUserAgent } from '@/lib/bot'
 import { countView } from '@/lib/view-counter'
-import { cachedPerPost, cachedPostDetail } from '@/lib/cache'
-import { findAdjacentPosts } from '@/lib/adjacent-posts'
+import { getPostDetail } from '@/lib/post-detail'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { getBoardMeta, findBoardContext } from '@/lib/board'
@@ -23,32 +21,15 @@ import SecretPost from '@/components/board/SecretPost'
 
 type Props = { params: Promise<{ category: string; id: string }> }
 
-// 게시글 상세는 글마다 따로 캐시한다(태그 post:<id>). 다른 글이 등록·수정돼도 이 캐시는 남고,
-// 이 글을 고치거나 지울 때만 비운다. 화면의 조회수는 이 캐시 시점 값이다.
-// generateMetadata와 페이지 본문이 같은 요청 안에서 캐시를 한 번만 읽도록 React cache로 감싼다.
-const getPost = cache((id: number) =>
-  cachedPostDetail(id, () =>
-    prisma.post.findUnique({
-      where: { id },
-      include: { files: true },
-    })
-  )
-)
-
-// 이전·다음 글. 글마다 따로 캐시한다(태그 post:<id>). 예전에는 전체 공용 태그라 새 글 1건에
-// 3만여 건의 이전/다음 캐시가 모두 비워져 크롤러·방문자가 열 때마다 DB를 다시 깨웠다.
-// 글을 등록·수정·삭제하면 API가 바로 옆 글의 캐시만 비운다(lib/adjacent-posts.ts).
-function getAdjacentPosts(code: string, id: number, createdAt: Date) {
-  return cachedPerPost('post-adjacent', id, [code, createdAt.toISOString()], () =>
-    findAdjacentPosts({ id, code, createdAt })
-  )
-}
+// 본문·첨부·이전/다음 글을 글마다 캐시한다(lib/post-detail.ts). 이 글이나 이웃 글이 바뀔 때만 비워진다.
+// 화면의 조회수는 캐시 시점 값이다. generateMetadata와 본문이 한 번만 읽도록 React cache로 감싼다.
+const getDetail = cache((id: number) => getPostDetail(id))
 
 export async function generateMetadata({ params }: Props) {
   const { id: idStr } = await params
   const id = Number(idStr)
   if (!Number.isInteger(id)) return { title: '게시글' }
-  const post = await getPost(id)
+  const { post } = await getDetail(id)
   return { title: post?.title ?? '게시글' }
 }
 
@@ -58,15 +39,13 @@ export default async function PostDetailPage({ params }: Props) {
   if (isNaN(id)) notFound()
   if (!(await canViewBoard(category))) redirect(loginRedirectPath(`/board/${category}/${id}`))
 
-  const post = await getPost(id)
+  const { post, prev: prevPost, next: nextPost } = await getDetail(id)
   if (!post || post.code !== category) notFound()
 
   // 조회수 증가 (검색엔진·크롤러 요청은 세지 않는다)
   if (!isBotUserAgent((await headers()).get('user-agent'))) {
     countView(id) // 메모리에 모았다가 몰아서 반영 (lib/view-counter.ts)
   }
-
-  const [prevPost, nextPost] = await getAdjacentPosts(category, id, post.createdAt)
 
   const session = await getServerSession(authOptions)
   const ctx = findBoardContext(category)

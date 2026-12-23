@@ -68,7 +68,7 @@ export async function PATCH(
   })
 
   // 제목이 바뀌면 이웃 글 화면의 이전/다음 제목도 바뀐다
-  invalidatePost(id, ...(await adjacentIds(post)))
+  invalidatePost(id, post.code, await adjacentIds(post))
   return NextResponse.json(post)
 }
 
@@ -89,7 +89,7 @@ export async function DELETE(
   // 관리자 세션이 있으면 바로 삭제
   if (session) {
     await prisma.post.delete({ where: { id } })
-    invalidatePost(id, ...neighbors)
+    invalidatePost(id, post.code, neighbors)
     return NextResponse.json({ ok: true })
   }
 
@@ -106,7 +106,7 @@ export async function DELETE(
     const valid = await verifyPassword(body.password, post.password)
     if (!valid) return NextResponse.json({ error: '비밀번호 불일치' }, { status: 403 })
     await prisma.post.delete({ where: { id } })
-    invalidatePost(id, ...neighbors)
+    invalidatePost(id, post.code, neighbors)
     return NextResponse.json({ ok: true })
   }
 

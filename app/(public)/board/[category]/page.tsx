@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
-import { cachedQuery, CACHE_TAGS } from '@/lib/cache'
+import { cachedBoardQuery, CACHE_TAGS } from '@/lib/cache'
 import { BOARD_META, getBoardMeta, findBoardContext } from '@/lib/board'
 import { canViewBoard, getBoardWriter, loginRedirectPath } from '@/lib/boardAccess'
 import PageBanner from '@/components/namsanwon/PageBanner'
@@ -24,9 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 type SearchField = '전체' | '제목' | '작성자'
 
 // 목록 조회 결과 캐시. 조건은 모두 인자로 받아 캐시 키에 들어가게 한다.
-const getBoardList = cachedQuery(
+const getBoardList = cachedBoardQuery(
   'board-list',
-  [CACHE_TAGS.posts, CACHE_TAGS.contentBlocks],
+  [CACHE_TAGS.contentBlocks],
   (category: string, isGallery: boolean, page: number, limit: number, q: string, sf: SearchField) => {
     const skip = (page - 1) * limit
     const like = (v: string) => ({ contains: v, mode: 'insensitive' as const })
